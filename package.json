@@ -20,5 +20,11 @@
     "github-issues",
     "first-pr",
     "issue-triage"
+  ],
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
   ]
 }

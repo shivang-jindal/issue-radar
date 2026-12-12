@@ -1,11 +1,28 @@
 # issue-radar — find the issue you'll actually merge
 
+[![ci](https://github.com/shivang-jindal/issue-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/shivang-jindal/issue-radar/actions/workflows/ci.yml)
+
 > **Issue discovery ranked by how likely *you* are to get it merged.**
 > Not a label list. A merge-probability model with a feedback loop.
 
 **Archetype:** CLI + GitHub App + VS Code ext · **Buzz:** 🔥🔥🔥🔥 · **Build speed:** Fast
 
 ---
+
+## Install
+
+Requires Node.js >= 20. Zero dependencies — nothing to install besides this package.
+
+```bash snipci="skip reason=install"
+npm install -g issue-radar    # or: npx issue-radar --help (no install)
+radar --help
+```
+
+## 60-second demo
+
+```bash snipci="skip reason=demo"
+node src/cli.js scan <owner/repo> --offline --fixture recorded.json
+```
 
 ## The problem
 
