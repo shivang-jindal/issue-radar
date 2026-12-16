@@ -1,7 +1,7 @@
-{
+﻿{
   "name": "issue-radar",
   "version": "0.1.0",
-  "description": "Find the GitHub issue you'll actually merge — issue discovery ranked by merge probability.",
+  "description": "Find the GitHub issue you'll actually merge â€” issue discovery ranked by merge probability.",
   "type": "module",
   "bin": {
     "radar": "./src/cli.js"
@@ -9,7 +9,7 @@
   "scripts": {
     "test": "node --test test/"
   },
-  "license": "Apache-2.0",
+  "license": "MIT",
   "engines": {
     "node": ">=20"
   },
