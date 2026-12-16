@@ -73,6 +73,7 @@ test('fixture scan: scenarios produce the expected shape and ranking', async () 
   assert.equal(out.breakdowns['acme/widgets#107'], undefined, 'PR never enters breakdowns');
   assert.equal(out.meta.dataErrors.length, 0);
   assert.equal(out.meta.budgetHit, false);
+  assert.equal(out.meta.rateLimited, false);
   // 2 repos × (meta + issues) + 7 acme timelines + 2 beta timelines
   assert.equal(out.meta.calls, 13);
 });
@@ -211,4 +212,88 @@ test('missing fingerprint keeps scans working with a neutral match', async () =>
   assert.equal(out.meta.fingerprintLoaded, false);
   assert.ok(out.results.length > 0, 'cold start still ranks (README: graceful fallback)');
   assert.ok(out.results.every((r) => typeof r.signals.match === 'number'));
+});
+
+test('issue-list pagination: every page is scanned, not just the first 100', async () => {
+  const many = Array.from({ length: 150 }, (_, i) => ({
+    number: i + 1,
+    title: `generated issue ${i + 1}`,
+    state: 'open',
+    user: { login: 'gen', type: 'User' },
+    labels: [{ name: 'good first issue' }],
+    comments: 1,
+    created_at: '2026-10-01T00:00:00Z',
+    updated_at: '2026-10-19T00:00:00Z',
+    html_url: `https://github.com/acme/big/issues/${i + 1}`,
+    body: 'A plain issue body with no repro and no file paths.',
+  }));
+  const bigFixture = {
+    clock: fixture.clock,
+    repos: {
+      'acme/big': {
+        meta: { language: 'TypeScript', pushed_at: '2026-10-19T09:00:00Z' },
+        issues: many,
+        timelines: {},
+      },
+    },
+  };
+  const urls = [];
+  const inner = buildFixtureFetch(bigFixture);
+  const out = await scan({
+    repos: ['acme/big'],
+    fetchFn: async (url, init) => {
+      urls.push(url);
+      return inner(url, init);
+    },
+    now,
+    minScore: 0,
+    shortlist: 0,
+    budget: 60,
+  });
+  assert.equal(out.meta.issuesSeen, 150);
+  assert.equal(out.meta.dataErrors.length, 0);
+  assert.ok(urls.some((u) => /\/issues\?.*page=2/.test(u)), 'page 2 was requested');
+  assert.ok(out.breakdowns['acme/big#150'], 'an issue from the second page is scored');
+});
+
+test('rate limit stops further API calls instead of retrying every issue', async () => {
+  const inner = buildFixtureFetch(fixture);
+  let calls = 0;
+  const out = await scan({
+    repos: ['acme/widgets'],
+    fetchFn: async (url, init) => {
+      calls += 1;
+      if (url.includes('/timeline')) {
+        return { ok: false, status: 429, headers: { get: () => null }, json: async () => ({}) };
+      }
+      return inner(url, init);
+    },
+    now,
+    fingerprint,
+    minScore: 0.4,
+    shortlist: 20,
+  });
+  assert.equal(out.meta.rateLimited, true);
+  assert.equal(out.meta.dataErrors.length, 1, 'one honest error, not one per shortlisted issue');
+  assert.match(out.meta.dataErrors[0], /rate limited \(HTTP 429\)/);
+  assert.equal(calls, 3, 'repo meta + issues + a single timeline attempt');
+  assert.ok(out.results.length > 0, 'already-fetched issues still score');
+});
+
+test('a rate limit while listing a repo stops the scan before the next repo', async () => {
+  const out = await scan({
+    repos: ['acme/widgets', 'beta/kit'],
+    fetchFn: async (url) => {
+      if (url.includes('/repos/acme/widgets')) {
+        return { ok: false, status: 429, headers: { get: () => null }, json: async () => ({}) };
+      }
+      throw new Error(`must not fetch after a rate limit: ${url}`);
+    },
+    now,
+    budget: 10,
+  });
+  assert.equal(out.meta.rateLimited, true);
+  assert.equal(out.meta.reposLoaded, 0);
+  assert.equal(out.meta.dataErrors.length, 1);
+  assert.match(out.meta.dataErrors[0], /^acme\/widgets: rate limited/);
 });

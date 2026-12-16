@@ -4,11 +4,12 @@
 import { spawnSync } from 'node:child_process';
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, url = '', cause } = {}) {
+  constructor(message, { status = 0, url = '', cause, rateLimited = false } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.url = url;
+    this.rateLimited = rateLimited;
     this.isApiError = true;
     if (cause) this.cause = cause;
   }
@@ -24,6 +25,39 @@ export class BudgetExhausted extends Error {
 }
 
 const USER_AGENT = 'issue-radar/0.1.0';
+
+// REST list endpoints return at most this many items per page.
+export const PAGE_SIZE = 100;
+
+function headerOf(res, name) {
+  const headers = res?.headers;
+  if (!headers || typeof headers.get !== 'function') return null;
+  const value = headers.get(name);
+  return value === undefined || value === null || value === '' ? null : String(value);
+}
+
+// 429 is always a rate limit. 403 is one only when GitHub says so
+// (remaining: 0 or a retry-after) — otherwise it is a permissions error, and
+// treating it as a rate limit would wrongly stop the whole scan.
+function rateLimitOf(res, status) {
+  const resetAt = headerOf(res, 'x-ratelimit-reset');
+  const retryAfter = headerOf(res, 'retry-after');
+  if (status === 429) return { limited: true, resetAt, retryAfter };
+  if (status !== 403) return { limited: false, resetAt: null, retryAfter: null };
+  const remaining = headerOf(res, 'x-ratelimit-remaining');
+  const limited = (remaining !== null && Number(remaining) === 0) || retryAfter !== null;
+  return { limited, resetAt, retryAfter };
+}
+
+function rateLimitMessage(status, path, { resetAt, retryAfter }) {
+  let msg = `rate limited (HTTP ${status}) on ${path}`;
+  if (retryAfter !== null && Number.isFinite(Number(retryAfter))) {
+    msg += `; retry after ${retryAfter}s`;
+  } else if (resetAt !== null && Number.isFinite(Number(resetAt))) {
+    msg += `; resets at ${new Date(Number(resetAt) * 1000).toISOString()}`;
+  }
+  return msg;
+}
 
 export function createClient({
   fetchFn,
@@ -55,18 +89,32 @@ export function createClient({
     }
     if (!res || !res.ok) {
       const status = res ? res.status : 0;
-      const rate = status === 403 || status === 429;
+      const rl = rateLimitOf(res, status);
       throw new ApiError(
-        rate
-          ? `rate limited (HTTP ${status}) on ${path}`
-          : `HTTP ${status} on ${path}`,
-        { status, url },
+        rl.limited ? rateLimitMessage(status, path, rl) : `HTTP ${status} on ${path}`,
+        { status, url, rateLimited: rl.limited },
       );
     }
     try {
       return await res.json();
     } catch (err) {
       throw new ApiError(`invalid JSON from ${path}`, { status: res.status, url, cause: err });
+    }
+  }
+
+  // Follow REST page pagination until a short page. Every page is a budgeted
+  // request; running out mid-way throws BudgetExhausted instead of silently
+  // returning a truncated list (budget exhaustion is reported, never hidden).
+  async function requestPages(path) {
+    const items = [];
+    for (let page = 1; ; page++) {
+      const sep = path.includes('?') ? '&' : '?';
+      const batch = await request(`${path}${sep}per_page=${PAGE_SIZE}&page=${page}`);
+      if (!Array.isArray(batch)) {
+        throw new ApiError(`expected a list from ${path} (page ${page})`, { url: path });
+      }
+      for (const item of batch) items.push(item);
+      if (batch.length < PAGE_SIZE) return items;
     }
   }
 
@@ -85,12 +133,12 @@ export function createClient({
       return request(`/repos/${owner}/${repo}`);
     },
     listIssues(owner, repo, labels) {
-      const q = new URLSearchParams({ state: 'open', per_page: '100' });
+      const q = new URLSearchParams({ state: 'open' });
       if (labels && labels.length) q.set('labels', labels.join(','));
-      return request(`/repos/${owner}/${repo}/issues?${q}`);
+      return requestPages(`/repos/${owner}/${repo}/issues?${q}`);
     },
     getTimeline(owner, repo, number) {
-      return request(`/repos/${owner}/${repo}/issues/${number}/timeline?per_page=100`);
+      return requestPages(`/repos/${owner}/${repo}/issues/${number}/timeline`);
     },
   };
 }

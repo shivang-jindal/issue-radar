@@ -170,18 +170,20 @@ node src/cli.js scan <owner/repo> --offline --fixture recorded.json   # replay a
 node src/cli.js why <owner/repo>#42 --fixture recorded.json          # full signal breakdown
 node src/cli.js fingerprint                                          # build the local fingerprint (offline)
 node src/cli.js stats                                                # your application/merge history
-node --test test/                                                    # 100 tests
+node --test test/                                                    # 108 tests
 ```
 
 ## v0 status
 
-**Shipped, covered by 100 passing tests:**
+**Shipped, covered by 108 passing tests:**
 
 - **Scan**: ranks issues by merge probability from transparent, per-signal
   scoring - reproduction quality, freshness, maintainer response time,
   competing PRs, abandonment, scope/size labels, reporter footprint, comment
   activity, and fingerprint match; `--min-score`, `--label`, `--lang`,
-  `--hours`, `--limit`, and `--budget` (a hard API-call cap)
+  `--hours`, `--limit`, and `--budget` (a hard API-call cap); issue lists and
+  timelines are paginated to the end instead of silently stopping at the
+  first page
 - **Why**: the full signal-by-signal breakdown for one issue, with weights
 - **Watch**: `radar watch [owner/repo] --state <file> --iterations <n>
   [--interval <seconds>]` polls repeatedly (all existing scan flags apply),
@@ -193,13 +195,15 @@ node --test test/                                                    # 100 tests
 - **Fingerprint/stats**: a local, offline model of the issues you actually
   merged, plus application history computed from cached data
 - **Honesty rails**: `--offline` never touches the network (with `--fixture`,
-  recorded responses replay exactly), cache TTLs with `--refresh`, and budget
-  exhaustion is reported rather than silently truncating results
+  recorded responses replay exactly), cache TTLs with `--refresh`, budget
+  exhaustion is reported rather than silently truncating results, and a rate
+  limit stops the scan after one honest error (with the reset time when GitHub
+  sends it) instead of retrying every remaining issue
 - **Output**: terminal table, `--json`, `--format md`
 - **Tests**: scoring math with fixed clocks, signal parsing against recorded
   GitHub payloads, cache TTL/refresh behavior, budget enforcement,
   offline/fixture replay, fingerprint cold start, determinism (two scans,
-  identical JSON), CLI exit codes
+  identical JSON), CLI exit codes, page-following and rate-limit braking
 
 **Deferred (v1+, documented, not silently dropped):** the
 GitHub Action + PR badge, org-wide radar, time-to-first-PR analytics, and a

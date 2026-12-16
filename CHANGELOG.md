@@ -2,6 +2,16 @@
 
 All notable changes to `issue-radar` are documented here. Format: Keep a Changelog; versioning: SemVer.
 
+## [Unreleased]
+
+### Added
+
+- REST pagination for issue lists and timelines: scans now follow `per_page`/`page` until a short page instead of silently truncating at 100 items. Fixture replay paginates recorded payloads the same way. 108 tests.
+
+### Changed
+
+- Rate limits are classified from headers (`429`, or `403` with `x-ratelimit-remaining: 0`/`retry-after`) and stop the scan after one reported error, with the reset time in the message. A plain `403` stays a permissions error and no longer halts other repos.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added

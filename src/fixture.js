@@ -12,6 +12,19 @@ export function fixtureResponse(status, body) {
 
 export function buildFixtureFetch(fixture) {
   const repos = fixture?.repos ?? {};
+  // Replay REST pagination: the client asks per_page=100&page=n, so slice
+  // recorded lists exactly like the API would. Missing params mean page 1.
+  function paginate(list, u) {
+    const rawPer = u.searchParams.get('per_page');
+    const rawPage = u.searchParams.get('page');
+    const perPage = rawPer === null ? 100 : Number(rawPer);
+    const page = rawPage === null ? 1 : Number(rawPage);
+    if (!Number.isInteger(perPage) || perPage <= 0 || !Number.isInteger(page) || page < 1) {
+      return list;
+    }
+    const start = (page - 1) * perPage;
+    return list.slice(start, start + perPage);
+  }
   return async function fixtureFetch(url) {
     const u = new URL(url);
     const parts = u.pathname.replace(/^\//, '').split('/').filter(Boolean);
@@ -37,14 +50,14 @@ export function buildFixtureFetch(fixture) {
             wanted.includes(String(typeof l === 'string' ? l : l?.name).toLowerCase()),
           ),
       );
-      return fixtureResponse(200, list);
+      return fixtureResponse(200, paginate(list, u));
     }
     // /repos/{o}/{r}/issues/{n}/timeline
     if (parts[0] === 'repos' && parts.length === 6 && parts[3] === 'issues' && parts[5] === 'timeline') {
       const entry = repos[parts[1] + '/' + parts[2]];
       const events = entry?.timelines?.[parts[4]];
       if (!entry) return fixtureResponse(404, { message: 'Not Found' });
-      return fixtureResponse(200, events ?? []);
+      return fixtureResponse(200, paginate(events ?? [], u));
     }
     return fixtureResponse(404, { message: `fixture has no route for ${u.pathname}` });
   };

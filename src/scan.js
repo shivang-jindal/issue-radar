@@ -90,13 +90,14 @@ export async function scan(opts) {
   const cache = createCache({ path: cachePath, now, ttl });
 
   let budgetHit = false;
+  let rateLimited = false;
   let timelinesFetched = 0;
   let cachedRepos = 0;
   let issuesSeen = 0;
 
   // ---- Phase A: repo meta + issues lists ---------------------------------
   const loaded = [];
-  for (let i = 0; i < repos.length; i++) {
+  for (let i = 0; i < repos.length && !rateLimited; i++) {
     const repo = repos[i];
     const parts = splitRepo(repo);
     if (!parts) {
@@ -131,7 +132,17 @@ export async function scan(opts) {
           break;
         }
         if (err instanceof ApiError) {
-          if (entry) {
+          if (err.rateLimited) {
+            // Further calls would fail the same way: use what we have and stop.
+            rateLimited = true;
+            if (entry) {
+              note(`warning: ${repo}: ${err.message} — using stale cache, stopping API calls`);
+              cachedRepos += 1;
+            } else {
+              dataErrors.push(`${repo}: ${err.message}`);
+              continue;
+            }
+          } else if (entry) {
             // Degrade to stale cache rather than dropping the repo.
             note(`warning: ${repo}: ${err.message} — using stale cache`);
             cachedRepos += 1;
@@ -155,7 +166,7 @@ export async function scan(opts) {
 
   // ---- Phase B: timelines for shortlisted issues (cost-allocated) ---------
   const forceSet = new Set(forceTimelines.map(Number));
-  for (let i = 0; i < loaded.length; i++) {
+  for (let i = 0; i < loaded.length && !rateLimited; i++) {
     const { repo, owner, name, entry, parsed } = loaded[i];
     const items = parsed.map((issue) => {
       const raw = computeRawSignals(issue, { nowMs, timeline: null, match: 0.5 });
@@ -205,6 +216,12 @@ export async function scan(opts) {
         }
         if (err instanceof ApiError) {
           dataErrors.push(`${repo}#${num}: ${err.message}`);
+          if (err.rateLimited) {
+            // One honest error beats N identical failures for every
+            // shortlisted issue; stop fetching timelines for the rest.
+            rateLimited = true;
+            break;
+          }
         } else {
           dataErrors.push(`${repo}#${num}: ${err.message}`);
         }
@@ -316,6 +333,7 @@ export async function scan(opts) {
       dataErrors,
       skipped,
       budgetHit,
+      rateLimited,
       partial: dataErrors.length > 0 || budgetHit || skipped.length > 0,
     },
     breakdowns,
