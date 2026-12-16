@@ -4,7 +4,7 @@
   "description": "Find the GitHub issue you'll actually merge â€” issue discovery ranked by merge probability.",
   "type": "module",
   "bin": {
-    "radar": "./src/cli.js"
+    "radar": "src/cli.js"
   },
   "scripts": {
     "test": "node --test test/"
