@@ -81,7 +81,9 @@ test('golden --json snapshot for the fixture scan (sorted, stable)', async () =>
   const { out } = await runScan();
   const actual = renderJson(out);
   const goldenPath = new URL('./fixtures/golden-scan.json', import.meta.url);
-  const golden = readFileSync(goldenPath, 'utf8');
+  // Normalize CRLF: a Windows checkout without eol=lf must not fail the test
+  // (the .gitattributes file pins LF, but old clones keep their line endings).
+  const golden = readFileSync(goldenPath, 'utf8').replace(/\r\n/g, '\n');
   assert.equal(actual, golden, 'scan output changed — regenerate fixtures/golden-scan.json consciously');
 });
 
