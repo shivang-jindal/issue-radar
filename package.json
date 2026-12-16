@@ -1,5 +1,5 @@
 ﻿{
-  "name": "issue-radar",
+  "name": "@nexhigh/issue-radar",
   "version": "0.1.0",
   "description": "Find the GitHub issue you'll actually merge â€” issue discovery ranked by merge probability.",
   "type": "module",

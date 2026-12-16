@@ -1,20 +1,20 @@
-# issue-radar — find the issue you'll actually merge
+﻿# issue-radar â€” find the issue you'll actually merge
 
 [![ci](https://github.com/shivang-jindal/issue-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/shivang-jindal/issue-radar/actions/workflows/ci.yml)
 
 > **Issue discovery ranked by how likely *you* are to get it merged.**
 > Not a label list. A merge-probability model with a feedback loop.
 
-**Archetype:** CLI + GitHub App + VS Code ext · **Buzz:** 🔥🔥🔥🔥 · **Build speed:** Fast
+**Archetype:** CLI + GitHub App + VS Code ext Â· **Buzz:** ðŸ”¥ðŸ”¥ðŸ”¥ðŸ”¥ Â· **Build speed:** Fast
 
 ---
 
 ## Install
 
-Requires Node.js >= 20. Zero dependencies — nothing to install besides this package.
+Requires Node.js >= 20. Zero dependencies â€” nothing to install besides this package.
 
 ```bash snipci="skip reason=install"
-npm install -g issue-radar    # or: npx issue-radar --help (no install)
+npm install -g issue-radar    # or: npx @nexhigh/issue-radar --help (no install)
 radar --help
 ```
 
@@ -27,7 +27,7 @@ node src/cli.js scan <owner/repo> --offline --fixture recorded.json
 ## The problem
 
 `good first issue` lists are static, stale, and dumb. They filter by label and
-language — that's it. A contributor burns an evening on an issue nobody answered
+language â€” that's it. A contributor burns an evening on an issue nobody answered
 in 9 months, or one with 4 abandoned PR attempts, or one the maintainer already
 silently decided not to fix.
 
@@ -42,15 +42,15 @@ labeled easy *for me, right now, with a real shot at merging*?"**
 
 ```bash
 $ issue-radar --lang ts --hours 6
-  1. vercel/next.js #61234  ★ 0.87  stale docs on route handlers
-     maintainer: answers in ~4h · 0 competing PRs · touches 2 files
+  1. vercel/next.js #61234  â˜… 0.87  stale docs on route handlers
+     maintainer: answers in ~4h Â· 0 competing PRs Â· touches 2 files
      matches your fingerprint: app router (14 commits), MDX (3 PRs merged)
 
-  2. bun-lang/bun #9821    ★ 0.79  flaky test in test/js/node/net
-     maintainer: answers in ~1d · 1 abandoned attempt (superseded)
+  2. bun-lang/bun #9821    â˜… 0.79  flaky test in test/js/node/net
+     maintainer: answers in ~1d Â· 1 abandoned attempt (superseded)
      matches: test infra (6 PRs merged)
 
-  …
+  â€¦
 $ issue-radar watch --notify slack
 ```
 
@@ -60,9 +60,9 @@ $ issue-radar watch --notify slack
 - competing / abandoned PR attempts (linked + cross-referenced PRs)
 - scope clarity: has acceptance criteria? has repro? labels vs. actual size
 - code-touch footprint: files changed by similar past fixes
-- **your fingerprint:** git log + merged-PR history → stack, subsystems, style
+- **your fingerprint:** git log + merged-PR history â†’ stack, subsystems, style
 
-Output is always **ranked with reasons attached**, so it's inspectable — not a
+Output is always **ranked with reasons attached**, so it's inspectable â€” not a
 black box score.
 
 ## Why it wins
@@ -80,16 +80,16 @@ black box score.
 ## Who wants it
 
 New contributors (largest group, constantly searching), maintainers of mid-size
-repos (1k–100k stars, real triage load), and companies running "hacktoberfest"
+repos (1kâ€“100k stars, real triage load), and companies running "hacktoberfest"
 or onboarding programs who want to *measure* time-to-first-PR.
 
 ## Features
 
-**v0 (weekend):** scan N repos for `good first issue`/`help wanted` → rank by
-freshness + response time + competing PRs → pretty table + `--json`.
+**v0 (weekend):** scan N repos for `good first issue`/`help wanted` â†’ rank by
+freshness + response time + competing PRs â†’ pretty table + `--json`.
 **v1:** your fingerprint from local git + GitHub merged PRs; `watch` daemon;
 digest email/Slack; GitHub App that comments "this is a good fit for newcomers
-because…" on freshly-labeled issues; VS Code panel.
+becauseâ€¦" on freshly-labeled issues; VS Code panel.
 **v2:** merge-probability model trained on public outcomes (logistic/GBM first,
 not LLMs); org dashboard ("your good-first-issues rotted in 41 days median");
 maintainer-side `radar triage` that suggests which issues to *label* for best
@@ -98,18 +98,18 @@ match rate.
 ## Architecture
 
 ```
-GitHub GraphQL ──► ingest (issues, PRs, reviews, timelines)
-                          │
-        ┌─────────────────┼──────────────────┐
+GitHub GraphQL â”€â”€â–º ingest (issues, PRs, reviews, timelines)
+                          â”‚
+        â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
    repo signals      outcome labels      your fingerprint
    (response time,   (merged/closed      (local git log,
-    attempts,         PR ↔ issue links)   merged PRs,
+    attempts,         PR â†” issue links)   merged PRs,
     scope cues)                             stack)
-        └─────────────────┼──────────────────┘
-                          ▼
-               ranker (explainable weights → v2 ML)
-                          ▼
-        terminal · JSON · digest · VS Code · App comment
+        â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                          â–¼
+               ranker (explainable weights â†’ v2 ML)
+                          â–¼
+        terminal Â· JSON Â· digest Â· VS Code Â· App comment
 ```
 
 Everything is cached in a local SQLite file; a scan of 50 repos is a background
@@ -117,9 +117,9 @@ job, not a blocking call.
 
 ## Growth loop
 
-1. Contributor finds a merged PR via radar → tells the maintainer → maintainer
+1. Contributor finds a merged PR via radar â†’ tells the maintainer â†’ maintainer
    installs the App. Organic two-sided loop.
-2. `radar badge` for repos: `🎯 6 issues ready for you` (per-visitor GitHub OAuth
+2. `radar badge` for repos: `ðŸŽ¯ 6 issues ready for you` (per-visitor GitHub OAuth
    version later; anonymous count first).
 3. Hacktoberfest-season launch. Every October, this is a search trend.
 4. Digest is inherently shareable ("this week's best 5 issues" per language).
@@ -129,7 +129,7 @@ job, not a blocking call.
 | Existing | Gap you exploit |
 |----------|-----------------|
 | `good-first-issue` (VS Code) | Label scrape only, no ranking, no personalization |
-| `up-for-grabs.net` | Same — a directory, not an engine |
+| `up-for-grabs.net` | Same â€” a directory, not an engine |
 | GitHub's own "recommended issues" | Shallow, opaque, closed |
 | Search + `is:issue label:"good first issue"` | You still do all the judgment work |
 
@@ -137,7 +137,7 @@ job, not a blocking call.
 
 ## 48-hour MVP
 
-1. Day 1 AM: GraphQL fetch of 30 curated repos → issues + their PR links +
+1. Day 1 AM: GraphQL fetch of 30 curated repos â†’ issues + their PR links +
    comment timestamps. Cache in SQLite.
 2. Day 1 PM: scoring function (weights, no ML) + table output + `--json`.
 3. Day 2 AM: fingerprint = your last 200 merged commits' paths + languages.
@@ -154,10 +154,10 @@ job, not a blocking call.
 
 ## Risks
 
-- **Cold start on fingerprint** for brand-new contributors → fall back to
+- **Cold start on fingerprint** for brand-new contributors â†’ fall back to
   language + popularity priors, still useful.
-- **GraphQL rate limits** → per-user tokens, heavy caching, background sync.
-- **Maintainers game the metrics** → measure outcomes (merged PRs), not activity.
+- **GraphQL rate limits** â†’ per-user tokens, heavy caching, background sync.
+- **Maintainers game the metrics** â†’ measure outcomes (merged PRs), not activity.
 
 ## Build & test
 
