@@ -21,7 +21,7 @@ import {
   renderWhy,
   renderWhyJson,
 } from './render.js';
-import { computeStats, loadAppliedLog } from './stats.js';
+import { computeStats, loadAppliedLog, parseIssueRef, recordApplication } from './stats.js';
 import { splitRepo } from './util.js';
 
 export const VERSION = '0.1.0';
@@ -45,6 +45,7 @@ const FLAG_TYPES = {
   fixture: 'str',
   path: 'str',
   log: 'str',
+  merged: 'bool',
   state: 'str',
   iterations: 'int',
   interval: 'int',
@@ -127,6 +128,7 @@ Usage:
   radar watch [owner/repo…] --state <file> --iterations <n>   poll; print only new/updated
   radar fingerprint [options]          build your local fingerprint (offline)
   radar stats [options]                your application/merge history
+  radar applied <owner/repo#n> [--merged]   record an application (or merge) in the log
   radar --help [command] · radar --version
 
 Options (scan/why):
@@ -199,6 +201,17 @@ const STATS_HELP = `radar stats — your applications and merges from the local 
   --json                machine-readable output
   --config <file>       config file`;
 
+const APPLIED_HELP = `radar applied <owner/repo#n> [--merged] — record an application in the local log
+
+  --merged              mark it merged now (records mergedAt)
+  --log <file>          applied-issues log (default ~/.config/radar/applied.json)
+  --json                machine-readable output
+  --config <file>       config file
+
+The log is upserted by repo#number: re-running an application keeps its
+original appliedAt, and --merged only stamps mergedAt the first time. The
+file is written atomically, so it is never left half-written.`;
+
 function helpFor(command) {
   switch (command) {
     case 'scan':
@@ -211,6 +224,8 @@ function helpFor(command) {
       return FINGERPRINT_HELP;
     case 'stats':
       return STATS_HELP;
+    case 'applied':
+      return APPLIED_HELP;
     default:
       return GENERAL_HELP;
   }
@@ -605,6 +620,29 @@ function cmdStats({ flags, ctx, cwd, err }) {
   return 0;
 }
 
+function cmdApplied({ flags, args, ctx, cwd }) {
+  const ref = args[0];
+  if (!ref) throw new UsageError('usage: radar applied <owner/repo#n> [--merged] [--log <file>]');
+  if (args.length > 1) throw new UsageError(`unexpected extra argument: ${args[1]}`);
+  const parsed = parseIssueRef(ref);
+  if (!parsed) throw new UsageError(`invalid issue reference "${ref}" — expected owner/repo#number`);
+  const cfg = loadConfigMerged(flags, cwd);
+  const file = resolvePath(
+    flags.log ?? cfg.logPath ?? join(homedir(), '.config', 'radar', 'applied.json'),
+    cwd,
+  );
+  const res = recordApplication(file, { ...parsed, merged: Boolean(flags.merged) }, {
+    now: ctx.now ?? (() => new Date()),
+  });
+  if (flags.json || flags.format === 'json') {
+    ctx.out(`${JSON.stringify({ path: file, created: res.created, updated: res.updated, entry: res.entry }, null, 2)}\n`);
+  } else {
+    const verb = res.created ? 'recorded' : res.updated ? 'updated' : 'unchanged';
+    ctx.out(`${verb}: ${parsed.repo}#${parsed.number}${res.entry.merged ? ' (merged)' : ''} in ${file}\n`);
+  }
+  return 0;
+}
+
 export async function main(argv, ctx = {}) {
   const cwd = ctx.cwd ?? process.cwd();
   const out = ctx.out ?? ((s) => process.stdout.write(s));
@@ -649,6 +687,8 @@ export async function main(argv, ctx = {}) {
         return cmdFingerprint({ flags, ctx: envCtx, cwd, err });
       case 'stats':
         return cmdStats({ flags, ctx: envCtx, cwd, err });
+      case 'applied':
+        return cmdApplied({ flags, args: rest, ctx: envCtx, cwd });
       default:
         err(`error: unknown command "${command}"\n\n${GENERAL_HELP}\n`);
         return 2;

@@ -6,7 +6,12 @@ All notable changes to `issue-radar` are documented here. Format: Keep a Changel
 
 ### Added
 
+- `radar applied <owner/repo#n> [--merged] [--log <file>] [--json]`: record an application (and optionally its merge) in the local applied-issues log. Upserts by repo#number, keeps the original `appliedAt`, stamps `mergedAt` only once, preserves unknown fields of existing entries, and writes atomically (temp file + rename). `radar stats` finally has a writer, not just a reader.
 - REST pagination for issue lists and timelines: scans now follow `per_page`/`page` until a short page instead of silently truncating at 100 items. Fixture replay paginates recorded payloads the same way. 108 tests.
+
+### Fixed
+
+- `radar stats` counted a merged application as a merge only when both timestamps were present, so `{merged: true}` entries without dates were counted as applications but never as merges (under-reporting the merge rate). A merge now counts regardless; the days-to-merge median still uses only dated merges.
 
 ### Changed
 

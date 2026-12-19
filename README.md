@@ -175,7 +175,7 @@ node --test test/                                                    # 108 tests
 
 ## v0 status
 
-**Shipped, covered by 108 passing tests:**
+**Shipped, covered by 113 passing tests:**
 
 - **Scan**: ranks issues by merge probability from transparent, per-signal
   scoring - reproduction quality, freshness, maintainer response time,
@@ -193,7 +193,9 @@ node --test test/                                                    # 108 tests
   `no new issues` (exit 0), and a corrupt state file is an honest stderr
   error with exit 3
 - **Fingerprint/stats**: a local, offline model of the issues you actually
-  merged, plus application history computed from cached data
+  merged, plus application history computed from cached data;
+  `radar applied <owner/repo#n> [--merged]` records applications and merges
+  in the local log (atomic upsert), so `radar stats` has real history to read
 - **Honesty rails**: `--offline` never touches the network (with `--fixture`,
   recorded responses replay exactly), cache TTLs with `--refresh`, budget
   exhaustion is reported rather than silently truncating results, and a rate

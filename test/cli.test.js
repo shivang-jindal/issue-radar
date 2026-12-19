@@ -245,3 +245,27 @@ test('fixture runs have no network access and need no token', () => {
   const { code } = run(['scan', '--fixture', FIXTURE, '--json', '--offline']);
   assert.equal(code, 0, 'offline fixture scan works without any environment');
 });
+
+test('radar applied records an application and then a merge in --log', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'radar-cli-applied-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const log = join(dir, 'applied.json');
+
+  const first = run(['applied', 'acme/widgets#9', '--log', log]);
+  assert.equal(first.code, 0, first.stderr);
+  assert.match(first.stdout, /recorded: acme\/widgets#9/);
+
+  const merged = run(['applied', 'acme/widgets#9', '--merged', '--log', log, '--json']);
+  assert.equal(merged.code, 0, merged.stderr);
+  const payload = JSON.parse(merged.stdout);
+  assert.equal(payload.updated, true);
+  assert.equal(payload.entry.merged, true);
+  assert.ok(payload.entry.mergedAt);
+
+  const stats = run(['stats', '--log', log, '--json']);
+  assert.equal(stats.code, 0);
+  assert.equal(JSON.parse(stats.stdout).mergeRate, 100);
+
+  const bad = run(['applied', 'not-a-ref', '--log', log]);
+  assert.equal(bad.code, 2);
+});
