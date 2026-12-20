@@ -40,7 +40,7 @@ test('radar scan --help exits 0 with scan-specific flags', () => {
 test('radar --version exits 0', () => {
   const { code, stdout } = run(['--version']);
   assert.equal(code, 0);
-  assert.equal(stdout.trim(), 'issue-radar 0.1.0');
+  assert.equal(stdout.trim(), 'issue-radar 0.2.0');
 });
 
 test('usage errors exit 2', () => {

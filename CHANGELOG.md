@@ -4,6 +4,8 @@ All notable changes to `issue-radar` are documented here. Format: Keep a Changel
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
 ### Added
 
 - `radar applied <owner/repo#n> [--merged] [--log <file>] [--json]`: record an application (and optionally its merge) in the local applied-issues log. Upserts by repo#number, keeps the original `appliedAt`, stamps `mergedAt` only once, preserves unknown fields of existing entries, and writes atomically (temp file + rename). `radar stats` finally has a writer, not just a reader.

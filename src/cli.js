@@ -24,7 +24,7 @@ import {
 import { computeStats, loadAppliedLog, parseIssueRef, recordApplication } from './stats.js';
 import { splitRepo } from './util.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 const FLAG_TYPES = {
   help: 'bool',

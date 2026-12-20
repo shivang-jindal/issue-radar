@@ -24,7 +24,7 @@ export class BudgetExhausted extends Error {
   }
 }
 
-const USER_AGENT = 'issue-radar/0.1.0';
+const USER_AGENT = 'issue-radar/0.2.0';
 
 // REST list endpoints return at most this many items per page.
 export const PAGE_SIZE = 100;
